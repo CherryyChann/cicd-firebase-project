@@ -1,3 +1,4 @@
+
 name: CI/CD Pipeline
 
 on:
@@ -23,11 +24,29 @@ jobs:
       - name: Instalar dependências
         run: npm ci
 
-      - name: Executar testes
+      - name: Executar testes Jest
         run: npm test
 
-      - name: Construir aplicação
+      - name: Executar build
         run: npm run build
+
+      - name: Executar testes E2E com Cypress
+        run: |
+          node server.js &
+          SERVER_PID=$!
+
+          for i in {1..30}; do
+            if curl -fsS http://localhost:3000/cadastro > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          npx cypress run
+          TEST_STATUS=$?
+
+          kill $SERVER_PID || true
+          exit $TEST_STATUS
 
       - name: Deploy simulado
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
